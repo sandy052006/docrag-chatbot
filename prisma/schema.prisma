@@ -1,0 +1,44 @@
+// This datasource is for reference only.
+// Primary DB operations use the Supabase client directly (lib/db.js).
+// Run the SQL in sql/enable-pgvector.sql in Supabase SQL Editor instead.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Document {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  fileName   String   @map("file_name")
+  pageCount  Int      @default(0) @map("page_count")
+  chunkCount Int      @default(0) @map("chunk_count")
+  fileSize   Int      @default(0) @map("file_size")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  chunks Chunk[]
+
+  @@map("documents")
+}
+
+model Chunk {
+  id          String   @id @default(uuid())
+  documentId  String   @map("document_id")
+  userId      String   @map("user_id")
+  text        String
+  pageNum     Int      @default(1) @map("page_num")
+  chunkIndex  Int      @default(0) @map("chunk_index")
+  tokenCount  Int      @default(0) @map("token_count")
+  textHash    String?  @map("text_hash")
+  // embedding stored as vector(1536) in Postgres — managed by Supabase pgvector
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("chunks")
+}
